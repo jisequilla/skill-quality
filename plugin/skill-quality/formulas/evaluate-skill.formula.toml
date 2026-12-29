@@ -1,0 +1,50 @@
+formula = "evaluate-skill"
+description = "Evaluate the skill at {{skill}} and decide: keep, fix, trim or retire"
+version = 1
+type = "workflow"
+
+[vars.skill]
+description = "Path to the skill folder"
+required = true
+
+[vars.model]
+description = "Model under test"
+default = "opus"
+
+[[steps]]
+id = "lint"
+title = "Lint {{skill}}"
+description = "Run the lint-skill skill on {{skill}}/SKILL.md. Done when no critical or high finding is left. Record what was fixed."
+
+[[steps]]
+id = "static"
+title = "Check portability and personal data in {{skill}}"
+description = "Run `skill_eval.py static {{skill}}`. Done when it loads in the harnesses you need and every personal-data finding is fixed or explained."
+depends_on = ["lint"]
+
+[[steps]]
+id = "review"
+title = "Review {{skill}}"
+description = "Run the skill-reviewer agent on {{skill}}. Record its Ship-Blockers in this bead."
+depends_on = ["lint"]
+
+[[steps]]
+id = "cases"
+title = "Write 3-5 test requests for {{skill}}"
+description = "Reuse {{skill}}/evals/ when it exists. Requests never name the skill, and some should fail without it. Grade results, not format."
+depends_on = ["lint"]
+
+[[steps]]
+id = "eval"
+title = "Test {{skill}} on {{model}}"
+description = "Run `skill_eval.py run {{skill}} --model {{model}}` for the plan, get the owner's approval for the session count, then add --go. Record the printed table and the summary path."
+depends_on = ["cases"]
+
+[[steps]]
+id = "verdict"
+title = "Decide on {{skill}}: keep, fix, trim or retire"
+description = "The owner decides from the review and the test table. Close with the verdict, the model tested and the reason."
+depends_on = ["static", "review", "eval"]
+
+[steps.gate]
+type = "human"

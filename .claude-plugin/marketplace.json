@@ -1,0 +1,14 @@
+{
+  "name": "j3r3-skill-quality",
+  "version": "1.0.0",
+  "owner": { "name": "Jeremías de Isequilla" },
+  "metadata": { "description": "Personal marketplace: the skill-quality plugin" },
+  "plugins": [
+    {
+      "name": "skill-quality",
+      "source": "./plugin/skill-quality",
+      "description": "Creates, lints, reviews and evaluates agent skills with the user's own Claude Code login.",
+      "category": "development"
+    }
+  ]
+}
