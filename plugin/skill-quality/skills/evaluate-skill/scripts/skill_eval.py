@@ -96,7 +96,7 @@ def claude_eval(plugin: Path, out: Path, model: str | None, runs: int, jobs: int
     out.mkdir(parents=True)
     result = out / "result.json"
     cmd = ["claude", "plugin", "eval", str(plugin), "--runs", str(runs), "-j", str(jobs), "--ablation", ablation,
-           "--trust-plugin", "--no-publish", "--threshold", "0", "--output-dir", str(out), "--json", str(result)]
+           "--trust-plugin", "--no-publish", "--keep-temp", "--threshold", "0", "--output-dir", str(out), "--json", str(result)]
     if model:
         cmd += ["--model", model]
     if tools:
@@ -135,6 +135,9 @@ def summarize(result: dict, expectations: dict[str, str], previous: dict | None 
             "previous": mean([r["score"] for r in old_runs]),
             "fired": fired(with_runs),
             "runs": len(with_runs),
+            "logs": [{"arm": arm, "run": number, "score": r["score"], "log": r.get("tracePath")}
+                     for arm, arm_runs in (("with", with_runs), ("without", base_runs), ("previous", old_runs))
+                     for number, r in enumerate(arm_runs, 1)],
         })
     incomplete = result.get("partial") or (previous or {}).get("partial") or errors > 0
     return {"rows": rows, "errors": errors, "signal": signal(rows, bool(incomplete)),
@@ -207,7 +210,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(table(label, report["models"][label]), flush=True)
     path = work / "summary.json"
     path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nSummary: {path}")
+    print(f"\nSummary, with the path of each run's log: {path}")
     return 0
 
 

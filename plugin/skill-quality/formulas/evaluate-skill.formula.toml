@@ -37,7 +37,7 @@ depends_on = ["lint"]
 [[steps]]
 id = "eval"
 title = "Test {{skill}} on {{model}}"
-description = "Run `skill_eval.py run {{skill}} --model {{model}}` for the plan, get the owner's approval for the session count, then add --go. Record the printed table and the summary path."
+description = "Run `skill_eval.py run {{skill}} --model {{model}}` for the plan, get the owner's approval for the session count, then add --go. Read the logs as the evaluate-skill skill says. Record the printed table, the summary path and which runs you read."
 depends_on = ["cases"]
 
 [[steps]]
