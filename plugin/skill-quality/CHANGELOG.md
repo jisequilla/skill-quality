@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/jisequilla/skill-quality/compare/v0.2.0...v0.3.0) (2026-12-30)
+
+
+### Features
+
+* read a passing run before an evaluation verdict ([#4](https://github.com/jisequilla/skill-quality/issues/4)) ([9b1155e](https://github.com/jisequilla/skill-quality/commit/9b1155e6d78d3d1d4bcf71b34ee7674b1b74973a))
+
 ## [0.2.0](https://github.com/jisequilla/skill-quality/compare/v0.1.0...v0.2.0) (2026-12-30)
 
 
