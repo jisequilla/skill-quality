@@ -1,8 +1,16 @@
 {
   "name": "skill-quality",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Creates, lints, reviews and evaluates agent skills: checks on every SKILL.md edit, a semantic review, portability and personal-data scans, and with/without tests that run on the user's own Claude Code login.",
-  "author": { "name": "Jeremías de Isequilla" },
+  "author": {
+    "name": "Jeremías de Isequilla"
+  },
   "license": "Apache-2.0",
-  "keywords": ["skills", "evaluation", "lint", "evals", "beads"]
+  "keywords": [
+    "skills",
+    "evaluation",
+    "lint",
+    "evals",
+    "beads"
+  ]
 }
