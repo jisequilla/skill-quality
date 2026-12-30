@@ -76,6 +76,7 @@ After Pass 1 completes, perform semantic analysis on dimensions Pass 1 cannot me
 - **Reference depth** — are file references one-level-deep (no nested partial reads required to follow the path)?
 - **Example coverage** — at least one concrete input/output example present in body or `examples/`?
 - **Eval-readiness** (conditional) — does the skill hint at testable expected behaviors? Required only for shared skills.
+- **Same rules for the checker** — when one agent writes and another checks, does the checker get everything the author must follow, project rules included? A checker that sees only the template can't notice what the rules add.
 - **Skill-type fit** — does the rubric applied match the skill's shape (knowledge / workflow / script-bundle / persona)? Knowledge skills don't need `references/`. Script-bundles don't need long bodies. Adapt the lens to the artifact.
 
 Pass 2 runs by default. For personal/draft skills the user can request "Pass 1 only" to skip Passes 2 and 3.
@@ -93,7 +94,9 @@ Reading misses the faults that lose work. When the skill documents commands or b
    - a second run after a finished one, and after one that stopped half way
    - two sessions on the same item
    - a file or record that changes between being shown and being written
-4. **Compare with the original** when a script was copied from another project that you can read: is the copy out of date?
+4. **Follow the way on.** After every refusal or stop, follow the way on that the skill describes, to its end.
+5. **Test its promises.** Pick out what the skill says always or never happens, or stays unchanged. For each promise that matters, make the smallest change in your scratch copy that breaks it, and see whether the skill's own tests or checks notice. A promise that nothing checks is a finding.
+6. **Compare with the original** when a script was copied from another project that you can read: is the copy out of date?
 
 A failure can come from your own setup. Rule that out before you report it.
 
@@ -104,7 +107,7 @@ Every check maps to one of these:
 | Dimension | Question | Pass-1 tokens | Pass-2 and Pass-3 checks |
 |---|---|---|---|
 | **Discoverability** | Will Claude find and invoke this skill at the right moment? | name.exists, name.format, description.exists, description.length, description.pov, combined.truncation | Trigger phrase effectiveness, what+when coverage |
-| **Teachability** | Once invoked, does the body give the model what it needs to succeed? | body.line-count, references.exist, references.in-code, references.bidirectional, tools.declared | Body focus vs bloat, reference depth, example coverage, skill-type fit, all of Pass 3 |
+| **Teachability** | Once invoked, does the body give the model what it needs to succeed? | body.line-count, references.exist, references.in-code, references.bidirectional, tools.declared | Body focus vs bloat, reference depth, example coverage, same rules for the checker, skill-type fit, all of Pass 3 |
 | **Ship-Readiness** | Is there evidence this skill was evaluated, not just written? | (none) | Eval-readiness |
 
 Discoverability failures are the highest-impact: a skill that doesn't trigger is invisible. Teachability failures degrade quality. Ship-Readiness gaps are advisory unless the skill is shared.
