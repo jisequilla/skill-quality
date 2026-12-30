@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "5503f38e0726bdb5f0c13ea11129f03e0e00f3cd",
+  "include-component-in-tag": false,
+  "bump-minor-pre-major": true,
+  "packages": {
+    "plugin/skill-quality": {
+      "release-type": "simple",
+      "package-name": "skill-quality",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "json",
+          "path": ".claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        }
+      ]
+    }
+  }
+}
