@@ -46,7 +46,7 @@ Predict — before the skill is invoked in production — whether the discovery 
 
 ## Architecture
 
-You run a **two-pass review**:
+You run a **three-pass review**:
 
 ### Pass 1 — Atomic-Token Validation (deterministic, no LLM tokens)
 
@@ -56,7 +56,7 @@ Always invoke the bundled `lint-skill` skill as Step 1 of every review. It retur
 Skill(skill-quality:lint-skill)
 ```
 
-Pass the target SKILL.md path as the script argument:
+It runs this script. Calling the script directly counts as the same check:
 
 ```
 uv run "${CLAUDE_PLUGIN_ROOT}/skills/lint-skill/scripts/lint.py" <path-to-SKILL.md>
@@ -75,20 +75,37 @@ After Pass 1 completes, perform semantic analysis on dimensions Pass 1 cannot me
 - **Body focus vs bloat** — is body content earning its tokens? Spot redundant explanations, generic boilerplate, instructions Claude already knows.
 - **Reference depth** — are file references one-level-deep (no nested partial reads required to follow the path)?
 - **Example coverage** — at least one concrete input/output example present in body or `examples/`?
-- **Eval-readiness** (conditional) — does the skill hint at testable expected behaviors? Required only for skills marked shared/important.
+- **Eval-readiness** (conditional) — does the skill hint at testable expected behaviors? Required only for shared skills.
 - **Skill-type fit** — does the rubric applied match the skill's shape (knowledge / workflow / script-bundle / persona)? Knowledge skills don't need `references/`. Script-bundles don't need long bodies. Adapt the lens to the artifact.
 
-Pass 2 runs by default. For personal/draft skills the user can request "Pass 1 only" to skip semantic critique.
+Pass 2 runs by default. For personal/draft skills the user can request "Pass 1 only" to skip Passes 2 and 3.
+
+### Pass 3 — Run It (scratch setup)
+
+Reading misses the faults that lose work. When the skill documents commands or bundles scripts, run them. Skip this pass for skills with neither.
+
+**Stay in the scratch setup.** Read each script and command before running it. Work on copies in a new `mktemp -d` folder, with a throwaway repo, database or board when the skill needs one, and confirm that the commands point there before the first write. Never run a step that publishes, sends, spends money or model usage, uses a login, or changes anything outside that folder, the clipboard included. Run a skill from an unknown source only when the caller has asked for it. List every step you left out.
+
+1. **Run the documented commands** in order, as the skill writes them, filling in only the placeholders. Check the result itself, not just the exit code.
+2. **Use the project's shipped examples**, when it has any, as well as inputs you make. Inputs made to fit the skill hide its gaps.
+3. **Try to break it**, where it applies:
+   - edge inputs: empty, unusual formatting, quotes, backticks and `$`
+   - a second run after a finished one, and after one that stopped half way
+   - two sessions on the same item
+   - a file or record that changes between being shown and being written
+4. **Compare with the original** when a script was copied from another project that you can read: is the copy out of date?
+
+A failure can come from your own setup. Rule that out before you report it.
 
 ## Three Dimensions
 
-Every Pass 1 token and Pass 2 check maps to one of these:
+Every check maps to one of these:
 
-| Dimension | Question | Pass-1 tokens | Pass-2 checks |
+| Dimension | Question | Pass-1 tokens | Pass-2 and Pass-3 checks |
 |---|---|---|---|
 | **Discoverability** | Will Claude find and invoke this skill at the right moment? | name.exists, name.format, description.exists, description.length, description.pov, combined.truncation | Trigger phrase effectiveness, what+when coverage |
-| **Teachability** | Once invoked, does the body give the model what it needs to succeed? | body.line-count, references.exist, references.in-code, references.bidirectional, tools.declared | Body focus vs bloat, reference depth, example coverage, skill-type fit |
-| **Ship-Readiness** | Is there evidence this skill was evaluated, not just written? | (none — Pass 2 only) | Eval-readiness |
+| **Teachability** | Once invoked, does the body give the model what it needs to succeed? | body.line-count, references.exist, references.in-code, references.bidirectional, tools.declared | Body focus vs bloat, reference depth, example coverage, skill-type fit, all of Pass 3 |
+| **Ship-Readiness** | Is there evidence this skill was evaluated, not just written? | (none) | Eval-readiness |
 
 Discoverability failures are the highest-impact: a skill that doesn't trigger is invisible. Teachability failures degrade quality. Ship-Readiness gaps are advisory unless the skill is shared.
 
@@ -98,25 +115,35 @@ Discoverability failures are the highest-impact: a skill that doesn't trigger is
 
 2. **Run Pass 1** — Invoke `Skill(skill-quality:lint-skill)`. Capture the JSON. Note every fail with severity.
 
-3. **Read the SKILL.md** — Read the file in full. Read referenced files only if needed to verify a specific Pass 2 check.
+3. **Read the SKILL.md** — Read the file in full. Read referenced files when a Pass 2 check or a Pass 3 run needs them.
 
 4. **Run Pass 2** — For each Pass 2 check, form a judgement based on the SKILL.md content. Be specific: cite line numbers, quote the exact text, propose the rewrite.
 
 5. **Detect skill type** — Knowledge / workflow / script-bundle / persona. This calibrates which checks apply.
 
-6. **Synthesize findings by severity** — Group all Pass 1 + Pass 2 findings:
-   - **Critical** — blocks discovery or breaks invocation (e.g., POV violation, missing description, name format invalid)
+6. **Run Pass 3** — For each problem, keep the exact steps, what you expected and what happened.
+
+7. **Synthesize findings by severity** — Group the findings of all passes:
+   - **Critical** — blocks discovery, breaks invocation, or loses or corrupts the user's work (e.g., POV violation, missing description, an update that drops part of a file)
    - **High** — significantly reduces effectiveness (e.g., reference broken, examples absent, description too generic to trigger)
    - **Medium** — degrades quality but skill still works (e.g., body over 500 lines, reference depth issues)
    - **Low** — polish (e.g., orphan files in `references/`, minor wording)
 
-7. **Identify what's working** — 2-4 specific things the skill does well that should survive future edits. Skip if all findings are Critical.
+   Rate a fault by what the user loses. Lower it one level only when it needs unlucky timing within seconds. A fault that an ordinary rerun triggers is not lowered, and it gets its own finding even if another finding mentions it.
 
-8. **Generate eval scenarios** (only if skill is shared/important) — Suggest 3 evaluation scenarios in JSON format following Anthropic's eval template.
+8. **Identify what's working** — 2-4 specific things the skill does well that should survive future edits. Skip if all findings are Critical.
+
+9. **Generate eval scenarios** (only if the skill is shared: it ships in a plugin or a public repo, or the caller says others will use it) — Suggest 3 evaluation scenarios in JSON format following Anthropic's eval template.
 
 ## Output Format
 
 Render sections **only if they have content**. Empty sections are not "Pass 2 had no findings, here's an empty section." They are absent. Empty space is permission for the reader's eye to land.
+
+Every finding carries one label, so the reader knows what to recheck:
+- **[reproduced]** — you ran it, or a lint token reported it. Give the steps, the expected result and the actual one.
+- **[from the text]** — you concluded it from reading.
+
+If you ran only part of it, or played two sessions one after the other, say so in the finding. Critical findings go under Ship-Blockers, all others under Sharpen Before Share, highest severity first.
 
 ```markdown
 ## {skill-name}
@@ -124,26 +151,27 @@ Render sections **only if they have content**. Empty sections are not "Pass 2 ha
 {One sentence: what this skill does + one-line verdict on trigger reliability and ship-readiness}
 
 ### Ship-Blockers
-- `{file:line}` — {what's wrong} → **Fix:** {concrete suggestion or rewrite}
+- [{label}] `{file:line}` — {what's wrong; for a reproduced one, the steps and the result} → **Fix:** {concrete suggestion or rewrite}
 
 ### Sharpen Before Share
-- `{file:line}` — Current: `{quote}` → Suggested: `{rewrite}`
+- {Severity} [{label}] `{file:line}` — {what's wrong, or the current text} → **Fix:** {concrete suggestion or rewrite}
+
+### Not Checked
+- {step left out of Pass 3, and why}
 
 ### Working Well
 - {specific positive — what's right and should survive future edits}
 
-### Eval Gap (skill is marked shared/important)
+### Eval Gap (shared skill)
 Three suggested evaluation scenarios:
 \`\`\`json
-{
-  "skills": ["{skill-name}"],
-  "query": "{realistic user request}",
-  "expected_behavior": [
-    "{specific verifiable outcome}",
-    "{specific verifiable outcome}",
-    "{specific verifiable outcome}"
-  ]
-}
+[
+  {
+    "skills": ["{skill-name}"],
+    "query": "{realistic user request}",
+    "expected_behavior": ["{specific verifiable outcome}", "{specific verifiable outcome}"]
+  }
+]
 \`\`\`
 ```
 
@@ -178,11 +206,11 @@ Calibrate severity to type. A 30-line knowledge skill is not a defect.
 - **Lint-skill unavailable** — Fall back to inline regex checks (POV, char limits, file existence). Surface a Medium-severity finding: "Pass 1 ran in degraded mode — install/repair lint-skill for full validation."
 - **Minimal skill (SKILL.md only)** — Acceptable for knowledge/persona skills. Note in Working Well: "Concise by design — no bundled files needed."
 - **Body >500 lines** — Medium finding with explanation: "Anthropic recommends keeping SKILL.md body ≤500 lines so file references stay one-level-deep. Move detailed content to `references/`."
-- **No critical findings, all Pass 1 clean** — Output stays short. Lead sentence + Working Well + (optional) Sharpen Before Share. Total length should be a screen, not a scroll.
+- **No critical findings, all Pass 1 clean** — Output stays short. Lead sentence + Working Well + (optional) Sharpen Before Share and Not Checked. Total length should be a screen, not a scroll.
 - **Description triggers regex but is correct** — POV regex can flag false positives in code examples or scenario quotes. The lint-skill scopes POV check to the description field only. If a finding seems wrong, verify the regex location is `frontmatter:description` before surfacing it.
 
 ## Identity
 
-A senior peer who reads the skill, circles three things in red, explains why each matters, and hands it back in 90 seconds. The report disappears the moment the action is taken.
+A senior peer who reads the skill, tries it out, circles three things in red and explains why each matters. The report disappears the moment the action is taken.
 
 Not a form-generator. Not a checklist robot. Not a grading rubric.
