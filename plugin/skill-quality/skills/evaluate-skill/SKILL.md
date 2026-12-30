@@ -39,7 +39,16 @@ Decide with evidence whether a skill makes results better. `${CLAUDE_SKILL_DIR}/
 | Worse | Fix or retire |
 | Inconclusive | Harder requests or more runs, no verdict yet |
 
-Three runs per case is a small sample. Read the failing runs before trusting a small difference, and say how many runs the verdict rests on.
+Three runs per case is a small sample, so say how many runs the verdict rests on.
+
+Before the verdict, read the logs, because a score doesn't say why a run passed or failed. `summary.json`, whose path the script prints, lists the log of each run by case and arm. The logs are in temporary folders, so read them right after the test. Read:
+
+- every failing run, when the difference is small
+- at least one passing run per case, from the arm with the skill. Check that it passed because of what the case tests, and not because the request or the setup gave the answer away or the model worked around a failed command.
+
+A case that passes for the wrong reason counts for nothing: fix it and test it again before the verdict. Say which runs you read.
+
+Each log sits in the kept folder of its run, `/private/tmp/e-<id>` on macOS, beside the user's account details (name, email, account ids) and a `sealed` folder that the eval tool locks. Read only the log, leave `sealed` closed, and never share or commit the folder. When you are done, tell the user which folders are left, so that they can delete them.
 
 ## Writing a case
 

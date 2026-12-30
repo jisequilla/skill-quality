@@ -129,6 +129,15 @@ def test_previous_version_becomes_the_baseline():
     assert summary["costUsd"] == 1.0
 
 
+def test_summary_lists_the_log_of_every_run():
+    current, old = result([1, 0], [0]), result([.5], [])
+    current["cases"][0]["arms"]["with"][1]["tracePath"] = "/tmp/e-1/out/trace.jsonl"
+    logs = ev.summarize(current, {"one": "positive"}, old)["rows"][0]["logs"]
+    assert [(entry["arm"], entry["run"], entry["score"]) for entry in logs] == [
+        ("with", 1, 1), ("with", 2, 0), ("without", 1, 0), ("previous", 1, .5)]
+    assert [entry["log"] for entry in logs] == [None, "/tmp/e-1/out/trace.jsonl", None, None]
+
+
 def fake_claude(tmp_path, monkeypatch):
     log = tmp_path / "calls"
     script = tmp_path / "bin" / "claude"
@@ -152,7 +161,7 @@ def test_run_with_go_calls_claude_per_model(tmp_path, monkeypatch, capsys):
     log = fake_claude(tmp_path, monkeypatch)
     assert ev.main(["run", str(make_skill(tmp_path)), "--model", "a", "--model", "b", "--allow-tools", "Write", "--go"]) == 0
     calls = log.read_text().splitlines()
-    assert len(calls) == 2 and all(c.startswith("1 plugin eval") and "--no-publish" in c for c in calls)
+    assert len(calls) == 2 and all(c.startswith("1 plugin eval") and "--no-publish" in c and "--keep-temp" in c for c in calls)
     assert "better than the baseline (+1.00)" in capsys.readouterr().out
 
 
