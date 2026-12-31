@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/jisequilla/skill-quality/compare/v0.3.0...v0.4.0) (2026-12-31)
+
+
+### Features
+
+* skill-reviewer tests promises and follows every way on ([#6](https://github.com/jisequilla/skill-quality/issues/6)) ([c3469a4](https://github.com/jisequilla/skill-quality/commit/c3469a4f611a7c49a0f13f5fceec983ed9d58002))
+
 ## [0.3.0](https://github.com/jisequilla/skill-quality/compare/v0.2.0...v0.3.0) (2026-12-30)
 
 
